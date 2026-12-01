@@ -36,9 +36,7 @@ This demonstrates the difference between the two probes:
 
 The liveness probe should check application health independently of external database availability to avoid unnecessary restart loops.
 
-![Readiness probe checks](images/exercise-3-readiness-checks.png)
 
-![Pod status and restart behavior](images/exercise-3-pod-restarts.png)
 
 ## Exercise 4 — Deployment Rollback
 
@@ -88,5 +86,7 @@ The following screenshots document the environment and preparation steps used du
 ![GitHub Actions workflow](images/setup/github-workflow.png)
 
 ![kind cluster, namespace and secrets setup](images/setup/kind-namespace-secrets.png)
+
+![Kind cluster port mapping configuration](images/setup/kind-cluster-port-mapping.png)
 
 ![Kubernetes deployment setup](images/setup/deployment-setup.png)
