@@ -9,6 +9,8 @@
 3. kube-scheduler:
    It assigns newly created Pods to suitable Nodes. Without it, unscheduled Pods would remain pending.
 
+![Kubernetes system pods and cluster nodes](images/exercise-1-system-pods.png)
+
 ## Exercise 2 — Service Selectors and EndpointSlices
 
 The Service uses a label selector to discover matching Pods.
@@ -18,6 +20,8 @@ When the Service selector was temporarily changed from `app: scoreboard` to `app
 After restoring the selector to `app: scoreboard`, the EndpointSlice showed the application Pod endpoint at port 8000.
 
 This demonstrates that Kubernetes Services depend on label selectors to route traffic to the correct Pods.
+
+![Kubernetes Service and endpoint configuration](images/exercise-2-service-endpoints.png)
 
 ## Exercise 3 — Health Probes
 
@@ -31,6 +35,8 @@ This demonstrates the difference between the two probes:
 - **Liveness probe:** Determines whether a container should be restarted.
 
 The liveness probe should check application health independently of external database availability to avoid unnecessary restart loops.
+
+
 
 ## Exercise 4 — Deployment Rollback
 
@@ -47,6 +53,8 @@ After the rollback:
 - All 12 smoke tests passed.
 
 The local `deployment.yaml` still contained the original image because `kubectl set image` changed the live cluster configuration, not the local manifest file.
+
+![Failed image pull during deployment](images/exercise-4-image-pull-failure.png)
 
 ## Exercise 5 — Configuration Drift
 
@@ -66,3 +74,19 @@ Declarative configuration management using YAML manifests and version control (G
 The `kubectl diff` command detects differences between the live cluster and the local manifests, while `kubectl apply -f k8s/` reconciles the cluster with the declared configuration.
 
 After applying the manifests, `kubectl diff -f k8s/` produced no output, confirming that there were no remaining differences.
+
+![Kubernetes configuration drift evidence](images/exercise-5-configuration-drift.png)
+
+## Lab Setup Evidence
+
+The following screenshots document the environment and preparation steps used during the lab.
+
+![Docker environment](images/setup/docker-environment.png)
+
+![GitHub Actions workflow](images/setup/github-workflow.png)
+
+![kind cluster, namespace and secrets setup](images/setup/kind-namespace-secrets.png)
+
+![Kind cluster port mapping configuration](images/setup/kind-cluster-port-mapping.png)
+
+![Kubernetes deployment setup](images/setup/deployment-setup.png)
