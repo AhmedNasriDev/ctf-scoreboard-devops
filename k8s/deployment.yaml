@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -31,6 +32,8 @@ spec:
                 secretKeyRef:
                   name: scoreboard-admin
                   key: token
+            - name: ERROR_RATE
+              value: "0.2"
           startupProbe:
             httpGet:
               path: /healthz
