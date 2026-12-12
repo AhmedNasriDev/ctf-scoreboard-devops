@@ -19,7 +19,7 @@ spec:
         fsGroup: 10001
       containers:
         - name: app
-          image: ghcr.io/mbouzianeinf-ai/ctf-scoreboard-devops:b4cb4481d8abe2c384692135725a71c0c33428f7
+          image: ghcr.io/ahmednasridev/ctf-scoreboard-devops@sha256:c4e5ee57f4e27633aa480f7c939de0aec461edeb92ce40479547ee24e5b48590
           ports:
             - name: http
               containerPort: 8000
