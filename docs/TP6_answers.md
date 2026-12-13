@@ -178,7 +178,7 @@ This confirms that the application responded through the Kubernetes Service and 
 - **Time to restore:** The error-injection commit and its corresponding revert are separated by 4 minutes and 12 seconds according to their commit timestamps. This is only an approximation based on Git history, not an actual measurement of the time between incident detection and service recovery.
 
 
-Additionally, the `gh run list` command returned 10 successful CI runs in the selected sample. However, successful CI executions do not necessarily indicate successful production deployments.
+Additionally, the `gh run list` command returned 19 successful CI runs in the selected sample. However, successful CI executions do not necessarily indicate successful production deployments.
 
 **(b)** Time to restore cannot be measured accurately from the available history because the team did not record when the incident was detected and when the service was confirmed to be operational again. Lead time also requires timestamps connecting the beginning or merge of a change to its successful production deployment.
 
