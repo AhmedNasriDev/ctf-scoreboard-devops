@@ -164,13 +164,16 @@ This confirms that the application responded through the Kubernetes Service and 
 
 ## Exercise 5 — DORA metrics
 
+![DORA Metrics](images/12_dora_git_and_ci_evidence.png)
+
+
 **a)** **DORA Metrics:**
 
-- **Deployment frequency:** The Git history contains 5 commits with subjects beginning with `deploy:` across December 3, 4, 5, and 7. This provides an approximate deployment frequency, assuming each deployment-related commit represents an actual deployment. However, Git history alone cannot confirm that every deployment was successful in production.
+- **Deployment frequency:** The Git history contains 7 commits with subjects beginning with `deploy:` across December 7 and 12. This provides an approximate deployment frequency, assuming each deployment-related commit represents an actual deployment. However, Git history alone cannot confirm that every deployment was successful in production.
 
 - **Lead time for changes:** This metric cannot be reliably calculated using the available information. The Git logs do not provide the necessary connection between when a change was introduced or merged and when its production deployment was completed.
 
-- **Change failure rate:** The history includes an intentional error-injection change followed by a revert. Assuming all five deployment-related commits represent deployments and this was the only failure, the estimated failure rate would be 1 out of 5 (20%). However, the available history does not confirm these assumptions, so this value cannot be considered an accurate DORA measurement.
+- **Change failure rate:** The history includes an intentional error-injection change followed by a revert. Assuming all five deployment-related commits represent deployments and this was the only failure, the estimated failure rate would be 2 out of 7 (28%). However, the available history does not confirm these assumptions, so this value cannot be considered an accurate DORA measurement.
 
 - **Time to restore:** The error-injection commit and its corresponding revert are separated by 4 minutes and 12 seconds according to their commit timestamps. This is only an approximation based on Git history, not an actual measurement of the time between incident detection and service recovery.
 
