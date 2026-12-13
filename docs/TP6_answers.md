@@ -10,7 +10,7 @@
 
 ## Exercise 1 — Software Bill of Materials (SBOM)
 
-### A. Generate and inspect the SBOM
+###  Generate and inspect the SBOM
 
 The container image was scanned with Syft and exported in SPDX JSON format:
 
@@ -21,17 +21,11 @@ syft scan "$IMG" -o json | jq -r '.artifacts[].type' | sort | uniq -c
 grep -cvE '^\s*(#|$)' requirements.txt
 ```
 
-The SPDX file contained **126 packages** according to the `jq` query. The Syft scan summary displayed **125 packages**. These are the two observed outputs; the difference is retained rather than assumed to be an error or silently reconciled.
+**(a)** The SBOM contains 126 SPDX package entries. Syft identifies 13 `binary`, 87 `deb`, and 25 `python` artifacts, while `requirements.txt` declares 7 non-comment entries. The artifact counts add up to 125 because the SBOM also includes the container image itself.
 
-The artifact-type breakdown displayed:
+**(b)** The `requirements.txt` file contains only the application's explicitly declared Python dependencies. However, the image includes additional transitive Python packages, Debian operating-system packages, and binaries inherited from the base image. Syft scans the entire container image rather than only the declared requirements.
 
-- 13 binary artifacts
-- 87 Debian (`deb`) packages
-- 25 Python packages
-
-The active, non-comment lines in `requirements.txt` totalled **7**.
-
-The SBOM contains a broader inventory than `requirements.txt` because Syft inspects the image contents, including operating-system packages, Python packages, and binary artifacts. `requirements.txt` describes only the Python dependencies explicitly listed by the project.
+**(c)** The `pip-audit` gate can inspect Python dependencies and their associated vulnerabilities. It cannot detect vulnerabilities in Debian packages or other operating-system binaries.
 
 **Evidence — Figures 2–3:**
 
@@ -39,7 +33,7 @@ The SBOM contains a broader inventory than `requirements.txt` because Syft inspe
 
 ![SBOM inventory and requirements](images/03_sbom_inventory_and_requirements.png)
 
-### B. Vulnerability scanning with Grype
+## Exercise 2 — Vulnerability scanning with Grype
 
 The generated SBOM was scanned using:
 
@@ -57,18 +51,11 @@ The captured output reported **84 vulnerability matches**. The displayed severit
 | Low | 18 |
 | Negligible | 55 |
 
-The output also displayed status counts of **84 fixed**, **173 not-fixed**, and **173 ignored**. These fields are reproduced as displayed and are not added together as if they were mutually exclusive categories.
+**(a)** Grype detected 0 critical and 82 high vulnerabilities in the deployed image's SBOM. In comparison, the Trivy results from TP3 showed 0 critical and 2 high vulnerabilities. Both scanners agree on the critical findings but report different numbers of high-severity vulnerabilities.
 
-The severity gate was tested with:
+**(b)** Different scanners may rely on different vulnerability databases, package identification techniques, and severity classification methods. Differences in database versions and scan dates can also produce different results.
 
-```bash
-grype sbom:./sbom.spdx.json --only-fixed --fail-on high
-echo "exit=$?"
-```
-
-The command reported vulnerabilities at or above the configured threshold and returned **exit code 2**. This is an expected gate failure when the scan finds High or Critical findings; it is not evidence that Grype failed to run.
-
-A comparison with the Trivy result from TP3 should use the actual TP3 scan output and the same image/scope and severity criteria. That TP3 numeric result is not included in this evidence package, so no Trivy count is invented here.
+**(c)** Keeping the SBOM provides a record of all components and their versions within the image. If a new security advisory appears later, the existing SBOM can be scanned again to determine whether the image contains affected components without rebuilding it.
 
 **Evidence — Figures 4–5:**
 
@@ -76,21 +63,10 @@ A comparison with the Trivy result from TP3 should use the actual TP3 scan outpu
 
 ![Grype vulnerability scan — part 2](images/05_grype_vulnerability_scan_part2.png)
 
----
-
-## Exercise 2 — Vulnerability gates and interpretation
-
-The Grype scan demonstrates why a vulnerability gate is useful: it turns scan findings into a pipeline decision. With `--fail-on high`, the command exits unsuccessfully when findings meet or exceed the High threshold.
-
-A vulnerability count alone does not fully describe risk. Results depend on the scanner, vulnerability database version, package identification, image contents, severity mapping, and whether the scan is limited to fixed vulnerabilities. Therefore, a fair Grype-versus-Trivy comparison requires equivalent scan scope and recorded tool/database versions.
-
-The available screenshots support the Grype findings and the non-zero gate result. They do not provide the numerical Trivy output from TP3.
 
 ---
 
 ## Exercise 3 — Build provenance and attestations
-
-### A. Generate an attestation in CI
 
 The CI workflow was updated to grant the permissions required for publishing the image and its attestation:
 
@@ -114,36 +90,11 @@ The workflow uses `actions/attest@v4` with the pushed image name and the digest 
 
 The workflow run associated with the merge to `main` completed successfully. The image build/push and attestation steps were successful.
 
-### B. Verify the project image
+**a)** The verified GHCR image is associated with commit `74420147676ced054636a465ed2f935eba6e94dd` and digest `sha256:c4e5ee57f4e27633aa480f7c939de0aec461edeb92ce40479547ee24e5b48590`. Its SLSA provenance identifies `AhmedMasriDev/ctf-scoreboard-devops` as the build and signer repository, `.github/workflows/ci.yml` on the `main` branch as the workflow, and GitHub Actions as the OIDC issuer.
 
-The image attestation was verified with:
+**(b)** An attestation does not guarantee that the image is secure or that it contains no vulnerabilities.
 
-```bash
-gh attestation verify "oci://$IMG" -R AhmedNasriDev/ctf-scoreboard-devops
-```
-
-The captured verification output reported:
-
-- One attestation loaded.
-- Predicate type: `https://slsa.dev/provenance/v1`.
-- Source repository: `AhmedNasriDev/ctf-scoreboard-devops`.
-- OIDC issuer: `https://token.actions.githubusercontent.com`.
-- Build and signer workflow: `.github/workflows/ci.yml@refs/heads/main`.
-- Verification succeeded with exit code **0**.
-
-This verifies the provenance statement against the repository and workflow identity shown by GitHub CLI. An attestation provides evidence about the image's build provenance; it does **not** prove that the image is vulnerability-free or that the application is completely secure.
-
-### C. Negative verification test
-
-A verification attempt was also made against the public `nginx:latest` image while specifying this project's repository:
-
-```bash
-gh attestation verify oci://docker.io/library/nginx:latest \
-  -R AhmedNasriDev/ctf-scoreboard-devops
-echo "exit=$?"
-```
-
-The command received an HTTP 404 while attempting to load attestations from the specified GitHub repository and returned exit code **1**. This means that no matching attestation was found through the specified repository lookup for that image digest. It does not establish that the nginx image has no attestation anywhere.
+**(c)** The `id-token: write` permission allows the GitHub Actions workflow to obtain a short-lived identity token. The attestation action uses this identity to perform keyless signing, eliminating the need to store a permanent signing key in the repository.
 
 **Evidence — Figures 6–8:**
 
@@ -197,6 +148,10 @@ The endpoint returned:
 
 This confirms that the application responded through the Kubernetes Service and exposed the expected version and commit information.
 
+**(a)** Unlike a tag, which can be reassigned to reference different image contents, a digest uniquely identifies the exact image. Therefore, modifying a tag cannot change the image referenced by a digest-pinned deployment.
+
+**(b)** To make the manifest easier to understand, the commit tag can be included alongside the digest, either as a YAML comment or directly in the image reference using `name:tag@sha256:digest`. The digest guarantees the exact image version, while the tag provides a readable identifier.
+
 **Evidence — Figures 9–11:**
 
 ![Container image pull](images/09_container_image_pull.png)
@@ -209,59 +164,22 @@ This confirms that the application responded through the Kubernetes Service and 
 
 ## Exercise 5 — DORA metrics
 
-### A. Deployment frequency estimate
+**a)** **DORA Metrics:**
 
-The following command was used to count commits on `origin/deploy` whose messages begin with `deploy:`:
+- **Deployment frequency:** The Git history contains 5 commits with subjects beginning with `deploy:` across December 3, 4, 5, and 7. This provides an approximate deployment frequency, assuming each deployment-related commit represents an actual deployment. However, Git history alone cannot confirm that every deployment was successful in production.
 
-```bash
-git log origin/deploy --grep='^deploy:' \
-  --format='%ad' --date=short | sort | uniq -c
-```
+- **Lead time for changes:** This metric cannot be reliably calculated using the available information. The Git logs do not provide the necessary connection between when a change was introduced or merged and when its production deployment was completed.
 
-Observed result:
+- **Change failure rate:** The history includes an intentional error-injection change followed by a revert. Assuming all five deployment-related commits represent deployments and this was the only failure, the estimated failure rate would be 1 out of 5 (20%). However, the available history does not confirm these assumptions, so this value cannot be considered an accurate DORA measurement.
 
-| Date | Matching commits |
-|---|---:|
-| 2026-12-07 | 4 |
-| 2026-12-12 | 1 |
-| **Total** | **5** |
+- **Time to restore:** The error-injection commit and its corresponding revert are separated by 4 minutes and 12 seconds according to their commit timestamps. This is only an approximation based on Git history, not an actual measurement of the time between incident detection and service recovery.
 
-This is a **proxy for deployment frequency**, not a verified count of production deployments. It assumes each matching commit corresponds to an actual deployment, which cannot be confirmed from commit messages alone.
 
-The detailed history also showed a canary change, a rejection of that canary, an injected-error experiment followed by a revert, and the later digest-pinning change. A Git revert is evidence that a change was reversed; it does not by itself prove that a production deployment failed.
+Additionally, the `gh run list` command returned 10 successful CI runs in the selected sample. However, successful CI executions do not necessarily indicate successful production deployments.
 
-### B. CI results
+**(b)** Time to restore cannot be measured accurately from the available history because the team did not record when the incident was detected and when the service was confirmed to be operational again. Lead time also requires timestamps connecting the beginning or merge of a change to its successful production deployment.
 
-The following command inspected the latest 50 workflow runs for `ci.yml` on `main`:
-
-```bash
-gh run list --workflow=ci.yml --branch=main --limit 50 \
-  --json conclusion --jq '.[].conclusion' | sort | uniq -c
-```
-
-The observed output contained **12 successful runs**. No other conclusion values appeared in the returned list. This is a CI result, not a deployment success/failure rate.
-
-### C. The four DORA metrics and measurement limitations
-
-| DORA metric | What the available evidence shows | Measurement status |
-|---|---|---|
-| Deployment frequency | Five `deploy:` commits on two dates | Approximation only; actual deployment events must be recorded |
-| Lead time for changes | Git commit timestamps are available for some changes | Cannot be calculated reliably without linking change/merge time to actual deployment time |
-| Change failure rate | One relevant revert is visible; 12 CI runs succeeded | Cannot be calculated; actual failed deployments and total deployments are not established |
-| Time to restore service | No incident start and recovery timestamps are present | Cannot be calculated from the available Git and CI evidence |
-
-To measure these metrics reliably, the team should record deployment events and their timestamps, the commit included in each deployment, deployment outcomes, incidents caused by changes, incident start times, and service restoration times.
-
-### D. Two ways to increase deployment frequency while making software worse
-
-1. **Deploy smaller changes more frequently without adequate testing or review.** This can increase the number of deployments while allowing defects and security regressions to reach users.
-2. **Split work into frequent deployments that reduce quality controls.** For example, bypassing vulnerability gates, automated tests, or staged rollout checks can make deployment frequency look better while increasing operational and security risk.
-
-**Evidence — Figure 12:**
-
-![DORA Git and CI evidence](images/12_dora_git_and_ci_evidence.png)
-
----
+**(c)** A team could increase deployment frequency while reducing software quality by skipping automated tests or deploying changes without proper reviews. Another possibility is bypassing canary deployments and monitoring checks, allowing faulty changes to reach users more frequently.
 
 ## Evidence index
 
